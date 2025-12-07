@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Зеректер мен Алғырлар: 40 Сұрақ</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden;
+            background-color: #87CEEB;
+            user-select: none;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Canvas occupies top 60% */
+        canvas {
+            width: 100%;
+            height: 60%;
+            display: block;
+            background: linear-gradient(to bottom, #4FC3F7 0%, #B3E5FC 60%, #81C784 60%, #43A047 100%);
+        }
+
+        /* Controls occupies bottom 40% */
+        #controls {
+            height: 40%;
+            width: 100%;
+            display: flex;
+            background-color: #fff;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.15);
+            z-index: 20;
+            position: relative;
+        }
+
+        .team-panel {
+            flex: 1;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #left-panel { background-color: #E1F5FE; border-right: 4px solid #B0BEC5; }
+        #right-panel { background-color: #FFEBEE; }
+
+        .team-title {
+            font-size: 1.5rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+        }
+
+        .blue-text { color: #01579B; }
+        .red-text { color: #B71C1C; }
+
+        /* Question Box */
+        .question-box {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.98);
+            padding: 15px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            font-weight: 800;
+            font-size: 1.0rem; /* Slightly smaller font for longer questions */
+            width: 65%;
+            text-align: center;
+            z-index: 30;
+            border: 4px solid #FFC107;
+            color: #37474F;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            width: 98%;
+            max-width: 800px; /* Wider for complex answers */
+            height: 100%;
+        }
+
+        .btn-option {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.85rem; /* Smaller font for complex answers */
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            line-height: 1.2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            height: auto;
+            min-height: 55px;
+        }
+
+        .btn-option:active { transform: translateY(3px); box-shadow: none; }
+        .btn-left { background: linear-gradient(to bottom, #29B6F6, #0288D1); color: white; border: 1px solid #0277BD; }
+        .btn-right { background: linear-gradient(to bottom, #EF5350, #C62828); color: white; border: 1px solid #C62828; }
+        .correct { background: linear-gradient(to bottom, #66BB6A, #2E7D32) !important; transform: scale(1.02); }
+        .wrong { background: #9E9E9E !important; opacity: 0.6; }
+
+        /* AI / Advice Button */
+        .ai-controls {
+            position: absolute;
+            top: 20px; 
+            right: 20px;
+            z-index: 40;
+        }
+
+        .ai-btn {
+            background: linear-gradient(135deg, #6200EA, #B388FF);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 10px rgba(98, 0, 234, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: transform 0.2s;
+        }
+        .ai-btn:hover { transform: scale(1.05); }
+
+        /* Modals */
+        #modal, #ai-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+            border: 4px solid #FFCA28;
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .restart-btn {
+            background: linear-gradient(to bottom, #FFCA28, #FF6F00);
+            color: white;
+            border: none;
+            padding: 12px 40px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #E65100;
+            margin-top: 20px;
+        }
+
+        /* Chat Styles */
+        #chat-history {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 10px;
+            text-align: left;
+            background: #f9f9f9;
+        }
+        .chat-input-area { display: flex; gap: 5px; }
+        #chat-input { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #ccc; }
+        .send-btn { background: #6200EA; color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; }
+
+        @media (max-width: 1024px) {
+            .question-box { width: 90%; font-size: 0.85rem; padding: 10px; top: 60px; } 
+            .ai-controls { top: 10px; left: 10px; right: auto; }
+            .team-title { font-size: 1rem; }
+            .btn-option { font-size: 0.75rem; min-height: 45px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- AI Advice Button -->
+        <div class="ai-controls">
+            <button class="ai-btn" onclick="openAskAbaiModal()">💬 Абайдан кеңес</button>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+        <div class="question-box" id="question-text">Ойын жүктелуде...</div>
+        
+        <div id="controls">
+            <div class="team-panel" id="left-panel">
+                <div class="team-title blue-text">ЗЕРЕКТЕР</div>
+                <div class="options-grid" id="left-options"></div>
+            </div>
+            <div class="team-panel" id="right-panel">
+                <div class="team-title red-text">АЛҒЫРЛАР</div>
+                <div class="options-grid" id="right-options"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Win Modal -->
+    <div id="modal">
+        <div class="modal-content">
+            <h1 id="winner-text">Жеңіс!</h1>
+            <p id="score-text" style="font-size: 1.1rem; color: #555;">Ойын аяқталды!</p>
+            <button class="restart-btn" id="restartBtn">Қайта ойнау</button>
+        </div>
+    </div>
+
+    <!-- Ask Abai Modal -->
+    <div id="ai-modal">
+        <div class="modal-content">
+            <h2 style="color: #6200EA; margin-top:0;">Абайдан кеңес сұрау</h2>
+            <div id="chat-history">
+                <div style="color:#666; font-style:italic; font-size:0.9rem;">Сұрағыңызды жазыңыз...</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Мысалы: Оқу не үшін керек?">
+                <button class="send-btn" onclick="sendToAbai()">Жіберу</button>
+            </div>
+            <button class="restart-btn" style="padding: 8px 20px; font-size: 0.9rem; margin-top: 15px; background: #ccc; box-shadow:none; color:#333;" onclick="closeAiModal()">Жабу</button>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; // System injected
+
+        const questions = [
+            // --- Түпнұсқа сұрақтар (1-20) ---
+            { q: "Абайдың айтуынша, жас бала анадан туғанда неше түрлі мінезбен туады?", options: ["Екі түрлі", "Үш түрлі", "Төрт түрлі", "Бір түрлі"], correct: 0 },
+            { q: "«Ішсем, жесем, ұйқтасам» деп тұратын мінез - бұл ненің құмары?", options: ["Тәннің құмары", "Жанның құмары", "Көңілдің құмары", "Ақылдың құмары"], correct: 0 },
+            { q: "Абайдың сөзінше, тән құмары болмаса, тән жанға не бола алмайды?", options: ["Қонақ үй", "Серік", "Қожайын", "Дұшпан"], correct: 0 },
+            { q: "Екінші мінез - «білсем екен демеклік». Бұл ненің құмары?", options: ["Жан құмары", "Тән құмары", "Дүние құмары", "Байлық құмары"], correct: 0 },
+            { q: "Бала жылтыр-жұлтыр еткенді көрсе, не істейді?", options: ["Аузына салып, дәмін татып қарайды", "Лақтырып жібереді", "Қорқып қашады", "Елемейді"], correct: 0 },
+            { q: "Сырнай-керней дауысын естігенде бала не істейді?", options: ["Дауысына ұмтылады", "Құлағын басады", "Жылайды", "Ұйықтап қалады"], correct: 0 },
+            { q: "Бала ержетіңкірегенде «ол немене, бұл немене?» деп сұрауы ненің белгісі?", options: ["Жан құмарының (білсем екен деудің)", "Тән құмарының", "Тентектігінің", "Еркелігінің"], correct: 0 },
+            { q: "Дүниенің сырын білмеген соң, ол жан қандай жан болады?", options: ["Хайуан жаны", "Адам жаны", "Періште жаны", "Ғалым жаны"], correct: 0 },
+            { q: "Құдай Тағала адамның жанын хайуанның жанынан қалай жаратқан?", options: ["Ірі (артық) қылып", "Бірдей қылып", "Кіші қылып", "Әлсіз қылып"], correct: 0 },
+            { q: "Ержеткен соң, біз бала күнгі білуге құмарлықты неге ауыстырдық?", options: ["Ұйқы мен тамаққа, ауылдағы боқтыққа", "Ғылым мен білімге", "Өнер мен мәдениетке", "Еңбек пен кәсіпке"], correct: 0 },
+            { q: "Абайдың айтуынша, жанның тамағы не?", options: ["Құмарланып жиған қазына (білім)", "Ішкен ас", "Киген киім", "Жиған мал"], correct: 0 },
+            { q: "Тән мен жанның арақатынасы қандай болуы керек еді?", options: ["Тәнді жанға бас ұрғызу керек еді", "Жанды тәнге бас ұрғызу керек еді", "Екеуі тең болу керек еді", "Тән басым болу керек еді"], correct: 0 },
+            { q: "Біз ержеткен соң жанды кімге билеттік?", options: ["Тәнге", "Ақылға", "Жүрекке", "Ғылымға"], correct: 0 },
+            { q: "Абай біздің қазіргі іс-әрекетімізді қандай құсқа теңейді?", options: ["Қарғадай барқылдап", "Бұлбұлдай сайрап", "Бүркіттей шарықтап", "Тотықұстай түрленіп"], correct: 0 },
+            { q: "Көзбен көрген нәрсенің тек несіне тойдық?", options: ["Сыртына", "Ішкі сырына", "Мағынасына", "Пайдасына"], correct: 0 },
+            { q: "Біреу ақыл айтса, біз қалай жауап береміз?", options: ["«Кімнен кім артық дейсің» деп", "«Рахмет, дұрыс айтасың» деп", "«Үйреткеніңе шүкір» деп", "«Мен бәрін білем» деп қуанып"], correct: 0 },
+            { q: "«Көкіректе сәуле жоқ, көңілде сенім жоқ» деген сөз кімдерге қаратылған?", options: ["Надан, рухсыз адамдарға", "Жас сәбилерге", "Ғалымдарға", "Қарт кісілерге"], correct: 0 },
+            { q: "Қазіргі күні біз хайуаннан неге жаманбыз?", options: ["Білмесек те, білемін деп таласқандықтан", "Тамақты көп жегендіктен", "Еңбек етпегендіктен", "Көп ұйықтағандықтан"], correct: 0 },
+            { q: "Хайуанның адамнан бір артықшылығы неде?", options: ["Білмейтінін білемін деп дауласпайды", "Адамнан күшті", "Тез жүгіреді", "Ұзақ өмір сүреді"], correct: 0 },
+            { q: "Біз надандығымызды білімділікке бермей таласқанда не істейміз?", options: ["Күре тамырымызды адырайтып, өлер-тірілерімізді білмейміз", "Жай ғана күлеміз", "Үндемей қаламыз", "Кешірім сұраймыз"], correct: 0 },
+
+            // --- ЖАҢА КҮРДЕЛІ СҰРАҚТАР (21-40) ---
+            { q: "Абайдың ойынша, дүниенің сырын денелеп болмаса да білу не үшін қажет?", options: ["Адамдық орныңды жоғалтпау үшін", "Басқалардан ақылды көріну үшін", "Мал табудың жолын үйрену үшін", "Тәнді семірту үшін"], correct: 0 },
+            { q: "Баланың ит үрсе де, мал шуласа да «ол немене?» деп жүгіруі нені білдіреді?", options: ["Оның тыныштық көрмейтін жан құмарын", "Оның қорқақ екенін", "Оның мал баққысы келетінін", "Оның тентек екенін"], correct: 0 },
+            { q: "«Әзелде құдай тағала адамның жанын хайуанның жанынан ірі жаратқан» дегеннің мәні неде?", options: ["Адамға ғылымды тану әсері мен қуаты берілген", "Адамның дене бітімі ірі", "Адам көп тамақ жейді", "Адам ұзақ жасайды"], correct: 0 },
+            { q: "Бала күнімізде «бір нәрсені білсем екен» дегенде біз нені ұмытатын едік?", options: ["Ұйқы мен тамақты", "Ойын мен күлкіні", "Ата-анамызды", "Киім мен баспананы"], correct: 0 },
+            { q: "Ержеткен соң, ғылым тапқандардың жолына түсуге бізге не кедергі болды?", options: ["Тән құмарының (ұйқы, тамақ, кербездік) басым кетуі", "Ақылымыздың жетпеуі", "Уақыттың жоқтығы", "Ұстаздың жоқтығы"], correct: 0 },
+            { q: "«Өрістетіп, өрісімізді ұзарту» деген тіркес мәтінде нені меңзейді?", options: ["Рухани және ғылыми танымымызды кеңейтуді", "Мал жайылымын кеңейтуді", "Үй-жайымызды үлкейтуді", "Жасымыздың ұзаруын"], correct: 0 },
+            { q: "Абай «ауылдағы боқтықтан ұзамадық» деп нені сынап тұр?", options: ["Майда-шүйде тіршілік пен өсек-аяңнан аса алмағанымызды", "Ауылдан қалаға көшпегенімізді", "Тазалық сақтамағанымызды", "Мал шаруашылығын дамытпағанымызды"], correct: 0 },
+            { q: "«Жан бізді жас күнімізде билеп жүр екен» дегеннің мағынасы:", options: ["Бала кезде танымға деген табиғи құштарлық еріксіз жетелеген", "Бала кезде біз ақылдырақ болғанбыз", "Жан бізді ойынға жетелеген", "Бала кезде біз еркін болғанбыз"], correct: 0 },
+            { q: "«Ержеткен соң, күш енген соң, оған (жанға) билетпедік» деген сөз нені білдіреді?", options: ["Физикалық күш пен тән қалауы ақылды жеңіп кетті", "Біз өз еркімізбен өмір сүре бастадық", "Біз басқаларға бағынбайтын болдық", "Біз күштірек болдық"], correct: 0 },
+            { q: "«Көңіл айтып тұрса, сенбедік» деген сөйлемдегі «көңіл» сөзі қандай мағынада?", options: ["Ішкі түйсік, интуиция және ар-ождан дауысы", "Көңіл-күй, қуаныш", "Біреудің көңілі", "Көңіл көтеру"], correct: 0 },
+            { q: "«Көзбен көрген нәрсенің де сыртын көргенге-ақ тойдық» дегеніміз не?", options: ["Құбылыстың мәніне үңілмей, тек сыртқы пішінімен шектелдік", "Көзіміз нашар көрді", "Әдемі нәрселерге қызықтық", "Көп нәрсені көргіміз келмеді"], correct: 0 },
+            { q: "«Сырын қалай болады деп көңілге салмадық, оны білмеген кісінің несі кетіпті дейміз». Бұл - ...", options: ["Рухани жалқаулық пен немқұрайлылықтың көрінісі", "Даналықтың белгісі", "Уақыт үнемдеу тәсілі", "Өмірге деген ризашылық"], correct: 0 },
+            { q: "«Кімнен кім артық дейсің!» деп айту қандай психологиялық күйді көрсетеді?", options: ["Өркөкіректік және басқаның ақылын менсінбеу", "Өзіне деген сенімсіздік", "Теңдікті талап ету", "Әділдікті іздеу"], correct: 0 },
+            { q: "«Құр көзбенен көрген біздің хайуан малдан неміз артық?» сұрағының астары:", options: ["Ақылмен пайымдамаса, жай көру - хайуандық деңгей", "Адамның көзі малдан өткір", "Адам малдан биік тұрады", "Малдың көзі адамдікіне ұқсас"], correct: 0 },
+            { q: "Абайдың ойынша, неге біз бала күнімізде қазіргіден жақсы едік?", options: ["Себебі ол кезде білуге деген шынайы ұмтылыс бар еді", "Себебі ол кезде күнәсіз едік", "Себебі ол кезде уайым жоқ еді", "Себебі ол кезде ата-анамыз бар еді"], correct: 0 },
+            { q: "«Білсек те, білмесек те, білсек екен деген адамның баласы екенбіз». Бұл сөйлемдегі негізгі ой:", options: ["Адамның табиғаты - танымға құштарлық", "Адам баласы бәрін біледі", "Адам баласы ештеңе білмейді", "Білу міндетті емес"], correct: 0 },
+            { q: "«Хайуан білмейді, білемін деп таласпайды». Ал адам ше?", options: ["Надандығын білімділікке балап, бекерге таласады", "Білмесе, үндемейді", "Білгенін жасырады", "Хайуаннан үлгі алады"], correct: 0 },
+            { q: "«Күре тамырымызды адырайтып» таласудың түпкі себебі не?", options: ["Надандық пен менмендік", "Шындыққа деген сүйіспеншілік", "Денсаулықтың мықтылығы", "Сөзшеңдік"], correct: 0 },
+            { q: "«Өлер-тірілерімізді білмей» таласу қандай салдарға әкеледі?", options: ["Адамдық қасиеттен айырылуға", "Шындықтың ашылуына", "Жеңіске жетуге", "Абыройдың өсуіне"], correct: 0 },
+            { q: "Мәтіннің қорытынды ойы: Адам болу үшін не қажет?", options: ["Жан құмарын (ғылым-білімді) тән құмарынан биік қою", "Тән құмарын қанағаттандыру", "Бала сияқты ойнау", "Хайуандардан ерекшеленбеу"], correct: 0 }
+        ];
+
+        let currentQIndex = 0;
+        let gameState = { ropePos: 0, targetRopePos: 0, isQuestionActive: false, frame: 0, isGameOver: false };
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        document.getElementById('restartBtn').addEventListener('click', restartGame);
+        window.addEventListener('resize', resizeCanvas);
+
+        function init() {
+            resizeCanvas();
+            loadQuestion();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight * 0.60;
+        }
+
+        function loadQuestion() {
+            if (gameState.isGameOver) return;
+            if (currentQIndex >= questions.length) {
+                let winner = gameState.targetRopePos > 0 ? "АЛҒЫРЛАР" : "ЗЕРЕКТЕР";
+                if (Math.abs(gameState.targetRopePos) < 5) winner = "ДОСТЫҚ";
+                showModal(winner);
+                return;
+            }
+            const q = questions[currentQIndex];
+            document.getElementById('question-text').innerText = (currentQIndex + 1) + "/40. " + q.q;
+            
+            let ops = q.options.map((txt, i) => ({ txt, i }));
+            ops.sort(() => Math.random() - 0.5);
+            
+            renderButtons('left-options', ops, 'left');
+            renderButtons('right-options', ops, 'right');
+            gameState.isQuestionActive = true;
+        }
+
+        function renderButtons(containerId, options, side) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `btn-option btn-${side}`;
+                btn.innerText = `${labels[idx]}) ${opt.txt}`;
+                btn.onclick = () => handleAnswer(side, opt.i, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(side, originalIndex, btnElement) {
+            if (!gameState.isQuestionActive || gameState.isGameOver) return;
+            const correctIndex = questions[currentQIndex].correct;
+            const isCorrect = originalIndex === correctIndex;
+            gameState.isQuestionActive = false;
+            document.querySelectorAll('button.btn-option').forEach(b => b.disabled = true);
+            
+            // Adjust rope pull strength. 40 questions means we need smaller steps or broader win conditions.
+            // Let's reduce pull strength slightly so game lasts longer.
+            const pullStrength = 8; 
+            const slipStrength = 4;
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                gameState.targetRopePos += (side === 'left' ? -pullStrength : pullStrength);
+            } else {
+                btnElement.classList.add('wrong');
+                gameState.targetRopePos += (side === 'left' ? slipStrength : -slipStrength);
+            }
+            setTimeout(() => {
+                if (gameState.targetRopePos <= -95) { showModal("ЗЕРЕКТЕР"); return; }
+                else if (gameState.targetRopePos >= 95) { showModal("АЛҒЫРЛАР"); return; }
+                currentQIndex++;
+                loadQuestion();
+            }, 1200);
+        }
+
+        function showModal(winnerName) {
+            gameState.isGameOver = true;
+            document.getElementById('modal').style.display = 'flex';
+            document.getElementById('winner-text').innerText = winnerName + " ЖЕҢДІ!";
+        }
+
+        function restartGame() {
+            currentQIndex = 0;
+            gameState.ropePos = 0;
+            gameState.targetRopePos = 0;
+            gameState.isQuestionActive = false;
+            gameState.isGameOver = false;
+            document.getElementById('modal').style.display = 'none';
+            loadQuestion();
+        }
+
+        // --- AI Logic ---
+        function openAskAbaiModal() { document.getElementById('ai-modal').style.display = 'flex'; }
+        function closeAiModal() { document.getElementById('ai-modal').style.display = 'none'; }
+
+        async function sendToAbai() {
+            const input = document.getElementById('chat-input');
+            const history = document.getElementById('chat-history');
+            const userText = input.value.trim();
+            if (!userText) return;
+
+            history.innerHTML += `<div style="margin:5px 0; text-align:right;"><strong>Сіз:</strong> ${userText}</div>`;
+            input.value = "";
+            history.scrollTop = history.scrollHeight;
+
+            history.innerHTML += `<div id="ai-loading" style="margin:5px 0; text-align:left; color:#888;"><em>Абай ойлануда...</em></div>`;
+            history.scrollTop = history.scrollHeight;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const prompt = `Act as Abai Kunanbayev. Answer in Kazakh to: "${userText}". Be wise, philosophical, concise.`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+                });
+                const data = await response.json();
+                const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "Кешіріңіз, қазір ойым бөлініп тұр...";
+                
+                document.getElementById('ai-loading').remove();
+                history.innerHTML += `<div style="margin:5px 0; text-align:left; color:#6200EA;"><strong>Абай:</strong> ${reply}</div>`;
+            } catch (e) {
+                document.getElementById('ai-loading').innerText = "Байланыс қатесі...";
+            }
+            history.scrollTop = history.scrollHeight;
+        }
+
+        // --- PROFILE DRAWING FUNCTIONS ---
+
+        // Draw Profile Face (Facing Right by default)
+        function drawSideFace(scale, isGirl) {
+            ctx.fillStyle = "#FFDCB1"; 
+            ctx.beginPath(); ctx.arc(0, 0, 18*scale, 0, Math.PI*2); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(15*scale, 0); ctx.lineTo(22*scale, 4*scale); ctx.lineTo(15*scale, 8*scale); ctx.fill();
+            ctx.fillStyle = "rgba(255, 105, 180, 0.3)"; ctx.beginPath(); ctx.arc(5*scale, 5*scale, 5*scale, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "white"; ctx.beginPath(); ctx.ellipse(8*scale, -4*scale, 5*scale, 6*scale, 0, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = isGirl ? "#4A148C" : "#3E2723"; ctx.beginPath(); ctx.arc(10*scale, -4*scale, 3*scale, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle = "#5D4037"; ctx.lineWidth = 1.5*scale; 
+            ctx.beginPath(); ctx.moveTo(10*scale, 10*scale); ctx.quadraticCurveTo(15*scale, 12*scale, 12*scale, 15*scale); ctx.stroke();
+        }
+
+        // Draw Profile Body Layer 1 (Back arm, Body, Legs)
+        function drawSideBodyLayer(scale, isGirl, color) {
+            const handY = -6;
+            ctx.strokeStyle = color; ctx.lineWidth = 5 * scale; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(-5*scale, -20*scale); ctx.lineTo(22*scale, handY - 2*scale); ctx.stroke();
+            ctx.fillStyle = "#FFDCB1"; ctx.beginPath(); ctx.arc(22*scale, handY - 2*scale, 4*scale, 0, Math.PI*2); ctx.fill();
+
+            if (isGirl) {
+                 ctx.fillStyle = "#5D4037"; ctx.beginPath(); ctx.ellipse(-5*scale, 35*scale, 7*scale, 4*scale, 0, 0, Math.PI*2); ctx.fill(); 
+                 ctx.beginPath(); ctx.ellipse(10*scale, 35*scale, 7*scale, 4*scale, 0, 0, Math.PI*2); ctx.fill(); 
+                 ctx.fillStyle = "#FAFAFA"; ctx.beginPath(); ctx.moveTo(-10*scale, -20*scale); ctx.lineTo(-15*scale, 35*scale); ctx.lineTo(15*scale, 35*scale); ctx.lineTo(10*scale, -20*scale); ctx.fill();
+                 ctx.fillStyle = "#880E4F"; ctx.beginPath(); ctx.moveTo(-10*scale, -20*scale); ctx.lineTo(-12*scale, 25*scale); ctx.lineTo(5*scale, 25*scale); ctx.lineTo(8*scale, -20*scale); ctx.fill();
+            } else {
+                 ctx.fillStyle = "#37474F"; 
+                 ctx.beginPath(); ctx.moveTo(-5*scale, 10*scale); ctx.lineTo(-10*scale, 35*scale); ctx.lineTo(-2*scale, 35*scale); ctx.lineTo(0*scale, 10*scale); ctx.fill();
+                 ctx.beginPath(); ctx.moveTo(5*scale, 10*scale); ctx.lineTo(5*scale, 35*scale); ctx.lineTo(12*scale, 35*scale); ctx.lineTo(10*scale, 10*scale); ctx.fill();
+                 ctx.fillStyle = "#5D4037"; 
+                 ctx.beginPath(); ctx.ellipse(-6*scale, 35*scale, 6*scale, 4*scale, 0, 0, Math.PI*2); ctx.fill();
+                 ctx.beginPath(); ctx.ellipse(9*scale, 35*scale, 6*scale, 4*scale, 0, 0, Math.PI*2); ctx.fill();
+                 ctx.fillStyle = "#1565C0"; ctx.beginPath(); ctx.moveTo(-8*scale, -25*scale); ctx.lineTo(-12*scale, 20*scale); ctx.lineTo(12*scale, 20*scale); ctx.lineTo(8*scale, -25*scale); ctx.fill();
+                 ctx.fillStyle = "white"; ctx.fillRect(8*scale, -10*scale, 2*scale, 20*scale); 
+            }
+
+            ctx.save(); ctx.translate(0, -35*scale); drawSideFace(scale, isGirl);
+            
+            if (isGirl) {
+                ctx.fillStyle = "#212121"; ctx.beginPath(); ctx.moveTo(-10*scale, 0); ctx.quadraticCurveTo(-25*scale, 20*scale, -15*scale, 40*scale); ctx.lineTo(-10*scale, 40*scale); ctx.quadraticCurveTo(-15*scale, 20*scale, -5*scale, 0); ctx.fill();
+                ctx.fillStyle = "#D32F2F"; ctx.beginPath(); ctx.arc(0, -14*scale, 16*scale, Math.PI, 0); ctx.fill();
+                ctx.strokeStyle = "#FFD700"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -14*scale, 16*scale, Math.PI, 0); ctx.stroke();
+                ctx.strokeStyle = "white"; ctx.beginPath(); ctx.moveTo(-5*scale, -30*scale); ctx.lineTo(-10*scale, -40*scale); ctx.stroke();
+            } else {
+                ctx.fillStyle = "#0D47A1"; ctx.beginPath(); ctx.arc(0, -15*scale, 16*scale, Math.PI, 0); ctx.fill();
+                ctx.strokeStyle = "#ECEFF1"; ctx.lineWidth = 6*scale; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-16*scale, -15*scale); ctx.lineTo(16*scale, -15*scale); ctx.stroke(); 
+            }
+            ctx.restore();
+        }
+
+        // Layer 2: Front Arm (Reaching forward over rope)
+        function drawSideFrontArm(scale, color) {
+            const handY = -6; 
+            ctx.strokeStyle = color; ctx.lineWidth = 5 * scale; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(5*scale, -20*scale); ctx.lineTo(28*scale, handY + 2*scale); ctx.stroke(); 
+            ctx.fillStyle = "#FFDCB1"; ctx.beginPath(); ctx.arc(28*scale, handY + 2*scale, 4*scale, 0, Math.PI*2); ctx.fill();
+        }
+
+        function gameLoop() {
+            gameState.ropePos += (gameState.targetRopePos - gameState.ropePos) * 0.08;
+            gameState.frame++;
+            const w = canvas.width; const h = canvas.height;
+            const cx = w / 2; const cy = h * 0.75; 
+
+            ctx.clearRect(0, 0, w, h);
+
+            // BG
+            ctx.fillStyle = "#4FC3F7"; ctx.fillRect(0,0,w,h);
+            ctx.fillStyle = "#546E7A"; ctx.beginPath(); ctx.moveTo(0, h*0.6); 
+            ctx.bezierCurveTo(w*0.2, h*0.3, w*0.3, h*0.7, w*0.5, h*0.5); ctx.bezierCurveTo(w*0.7, h*0.4, w*0.8, h*0.6, w, h*0.55); 
+            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+            const ground = ctx.createLinearGradient(0, h*0.6, 0, h);
+            ground.addColorStop(0, "#81C784"); ground.addColorStop(1, "#388E3C");
+            ctx.fillStyle = ground; ctx.fillRect(0, h*0.6, w, h);
+
+            const shift = (gameState.ropePos / 100) * (w * 0.3);
+            const ropeCenterX = cx + shift;
+            const handY = cy - 6; 
+            const scale = 1.2;
+
+            // DRAWING LAYERS
+            
+            // 1. Left Team (Zerekter) - Facing RIGHT
+            for (let i = 0; i < 4; i++) {
+                let x = ropeCenterX - 90 - (i * 70);
+                ctx.save(); ctx.translate(x, cy); 
+                ctx.rotate(-0.3 - Math.sin(gameState.frame * 0.1) * 0.05);
+                if (i%2===0) drawSideBodyLayer(scale, true, "#880E4F"); else drawSideBodyLayer(scale, false, "#1565C0");
+                ctx.restore();
+            }
+
+            // 2. Right Team (Algyrlar) - Facing LEFT
+            for (let i = 0; i < 4; i++) {
+                let x = ropeCenterX + 90 + (i * 70);
+                ctx.save(); ctx.translate(x, cy); 
+                ctx.scale(-1, 1); 
+                ctx.rotate(-0.3 - Math.sin(gameState.frame * 0.1) * 0.05);
+                if (i%2!==0) drawSideBodyLayer(scale, true, "#880E4F"); else drawSideBodyLayer(scale, false, "#1565C0");
+                ctx.restore();
+            }
+
+            // 3. Rope (Thinner: lineWidth 7)
+            ctx.strokeStyle = "#5D4037"; ctx.lineWidth = 7; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(-1000, handY); ctx.lineTo(w + 1000, handY); ctx.stroke();
+            ctx.strokeStyle = "#8D6E63"; ctx.lineWidth = 2; ctx.beginPath(); ctx.setLineDash([15, 15]);
+            ctx.moveTo(-1000, handY - 2); ctx.lineTo(w + 1000, handY - 2); ctx.stroke(); ctx.setLineDash([]);
+            
+            // Center Marker
+            ctx.fillStyle = "#FFD700"; ctx.beginPath(); ctx.arc(ropeCenterX, handY, 12, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = "#D32F2F"; ctx.beginPath(); ctx.moveTo(ropeCenterX, handY); ctx.lineTo(ropeCenterX + 20, handY - 35); ctx.lineTo(ropeCenterX - 20, handY - 35); ctx.fill();
+
+            // 4. Front Arms (Over Rope)
+            // Left Team
+            for (let i = 0; i < 4; i++) {
+                let x = ropeCenterX - 90 - (i * 70);
+                ctx.save(); ctx.translate(x, cy); 
+                ctx.rotate(-0.3 - Math.sin(gameState.frame * 0.1) * 0.05);
+                if (i%2===0) drawSideFrontArm(scale, "#880E4F"); else drawSideFrontArm(scale, "#1565C0");
+                ctx.restore();
+            }
+            // Right Team
+            for (let i = 0; i < 4; i++) {
+                let x = ropeCenterX + 90 + (i * 70);
+                ctx.save(); ctx.translate(x, cy); ctx.scale(-1, 1);
+                ctx.rotate(-0.3 - Math.sin(gameState.frame * 0.1) * 0.05);
+                if (i%2!==0) drawSideFrontArm(scale, "#880E4F"); else drawSideFrontArm(scale, "#1565C0");
+                ctx.restore();
+            }
+
+            // Ground Line
+            ctx.strokeStyle = "white"; ctx.lineWidth = 4; ctx.setLineDash([15, 10]);
+            ctx.beginPath(); ctx.moveTo(cx, cy-50); ctx.lineTo(cx, cy+50); ctx.stroke(); ctx.setLineDash([]);
+            ctx.fillStyle = "white"; ctx.font = "bold 20px Nunito"; ctx.fillText("ОРТА", cx-25, cy+70);
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        init();
+    </script>
+</body>
+</html>

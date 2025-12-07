@@ -1,0 +1,1 @@
+# 7-qarasoz-arqan-tartys
